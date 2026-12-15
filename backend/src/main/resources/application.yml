@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: financas-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/financas}
+    username: ${DATABASE_USER:financas}
+    password: ${DATABASE_PASSWORD:financas}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # quem cria as tabelas é o Flyway; o Hibernate só confere
+  mvc:
+    format:
+      date: iso
+
+app:
+  fuso-horario: America/Sao_Paulo
+  jwt:
+    segredo: ${JWT_SECRET} # mínimo de 32 caracteres
+    validade: 8h
+  recorrencias:
+    cron: "0 5 0 * * *" # todo dia às 00:05
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
