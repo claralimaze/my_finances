@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: minhas-financas
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health/liveness
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_USER
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: CADASTRO_ABERTO
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true

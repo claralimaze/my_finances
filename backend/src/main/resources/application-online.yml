@@ -1,0 +1,16 @@
+# Ajustes para hospedagem pequena (512 MB) e banco que dorme quando fica parado
+server:
+  forward-headers-strategy: native # a hospedagem cuida do HTTPS e avisa por cabeçalho
+  compression:
+    enabled: true
+
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 0
+      idle-timeout: 60000
+
+app:
+  jwt:
+    validade: 7d # no celular, não pedir a senha a cada visita

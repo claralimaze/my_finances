@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -27,21 +28,29 @@ public class AuthService {
     private final JwtEncoder jwt;
     private final JwtProperties propriedades;
     private final Clock relogio;
+    private final ControleTentativas tentativas;
+    private final boolean cadastroAberto;
     private final String hashFicticio;
 
     public AuthService(UsuarioRepository usuarios, CategoriaService categorias, PasswordEncoder senhas,
-                       JwtEncoder jwt, JwtProperties propriedades, Clock relogio) {
+                       JwtEncoder jwt, JwtProperties propriedades, Clock relogio,
+                       ControleTentativas tentativas, @Value("${app.cadastro-aberto}") boolean cadastroAberto) {
         this.usuarios = usuarios;
         this.categorias = categorias;
         this.senhas = senhas;
         this.jwt = jwt;
         this.propriedades = propriedades;
         this.relogio = relogio;
+        this.tentativas = tentativas;
+        this.cadastroAberto = cadastroAberto;
         this.hashFicticio = senhas.encode("senha-que-ninguem-usa");
     }
 
     @Transactional
     public SessaoResponse cadastrar(CadastroRequest dados) {
+        if (!cadastroAberto) {
+            throw RegraNegocioException.proibido("Este site não está aceitando novas contas.");
+        }
         String email = normalizar(dados.email());
         if (dados.senha().getBytes(StandardCharsets.UTF_8).length > 72) { // limite do BCrypt
             throw RegraNegocioException.invalido("A senha é longa demais. Use até 72 caracteres sem acentos.");
@@ -57,12 +66,18 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public SessaoResponse entrar(LoginRequest dados) {
-        Usuario usuario = usuarios.findByEmail(normalizar(dados.email())).orElse(null);
+        String email = normalizar(dados.email());
+        if (tentativas.bloqueado(email)) {
+            throw RegraNegocioException.muitasTentativas("Muitas tentativas com a senha errada. Espere 15 minutos e tente de novo.");
+        }
+        Usuario usuario = usuarios.findByEmail(email).orElse(null);
         // Compara mesmo sem usuário, para o tempo de resposta não revelar quais e-mails existem.
         boolean confere = senhas.matches(dados.senha(), usuario == null ? hashFicticio : usuario.getSenhaHash());
         if (usuario == null || !confere) {
+            tentativas.registrarFalha(email);
             throw RegraNegocioException.naoAutenticado("E-mail ou senha incorretos.");
         }
+        tentativas.limpar(email);
         return abrirSessao(usuario);
     }
 

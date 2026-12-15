@@ -29,3 +29,29 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  # Monta a imagem que vai para a internet e confere se ela liga com 512 MB
+  online:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_DB: financas, POSTGRES_USER: financas, POSTGRES_PASSWORD: financas }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t financas-online .
+      - run: |
+          docker run -d --name app --network host --memory 512m \
+            -e DATABASE_URL=jdbc:postgresql://localhost:5432/financas \
+            -e JWT_SECRET=segredo-usado-somente-na-verificacao-do-ci financas-online
+          for i in $(seq 60); do
+            curl -fs localhost:8080/actuator/health/liveness && break
+            sleep 2
+          done
+          curl -fs localhost:8080/ | grep -q "Minhas finanças"
+          curl -fs localhost:8080/movimentacoes | grep -q "Minhas finanças"
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/categorias)" = 401
+      - if: always()
+        run: docker logs app | tail -60

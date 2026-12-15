@@ -8,14 +8,14 @@ export class ErroApi extends Error {
 
 export function lerSessao(): Sessao | null {
   try {
-    const salvo = sessionStorage.getItem(CHAVE)
+    const salvo = localStorage.getItem(CHAVE)
     return salvo ? (JSON.parse(salvo) as Sessao) : null
   } catch { return null }
 }
 
 export function guardarSessao(sessao: Sessao | null) {
-  if (sessao) sessionStorage.setItem(CHAVE, JSON.stringify(sessao))
-  else sessionStorage.removeItem(CHAVE)
+  if (sessao) localStorage.setItem(CHAVE, JSON.stringify(sessao))
+  else localStorage.removeItem(CHAVE)
 }
 
 async function chamar(metodo: string, caminho: string, corpo?: unknown): Promise<Response> {

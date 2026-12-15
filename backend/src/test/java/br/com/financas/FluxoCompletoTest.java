@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -61,6 +62,23 @@ class FluxoCompletoTest {
                 {"email":"%s","senha":"outra-senha"}""".formatted(email))).andExpect(status().isUnauthorized());
         mvc.perform(json(post("/api/auth/login"), """
                 {"email":"%s","senha":"senha-forte"}""".formatted(email.toUpperCase()))).andExpect(status().isOk());
+    }
+
+    @Test
+    void cincoSenhasErradasBloqueiamOLogin() throws Exception {
+        String login = """
+                {"email":"%s@teste.com","senha":"senha-errada"}""".formatted(UUID.randomUUID());
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(json(post("/api/auth/login"), login)).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(json(post("/api/auth/login"), login)).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void telasSaoPublicasMasAApiNao() throws Exception {
+        mvc.perform(get("/movimentacoes")).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
+        mvc.perform(get("/api/movimentacoes")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
     }
 
     @Test

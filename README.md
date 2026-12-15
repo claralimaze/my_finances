@@ -75,8 +75,15 @@ cd frontend && npm test
 
 Filtros de `/api/movimentacoes`: `inicio`, `fim`, `tipo`, `categoriaId`, `busca`, `pagina`, `tamanho`.
 
-## Antes de publicar na internet
+## Publicar na internet
 
-- Coloque HTTPS na frente da porta 3000 (Caddy, Nginx com Let's Encrypt ou o da própria hospedagem).
-- Use segredos próprios no `.env` e configure backup do banco.
-- Limite tentativas de login. Também não há recuperação de senha nem confirmação de e-mail.
+O `Dockerfile` da raiz junta telas e API em um contêiner só, e o `render.yaml` descreve o serviço para o Render. O banco fica no Neon. Variáveis:
+
+| Variável | Valor |
+|---|---|
+| `DATABASE_URL` | `jdbc:postgresql://HOST/BANCO?sslmode=require`, com o host direto (sem `-pooler`) |
+| `DATABASE_USER`, `DATABASE_PASSWORD` | usuário e senha do banco |
+| `JWT_SECRET` | o Render gera sozinho |
+| `CADASTRO_ABERTO` | `true` para criar sua conta; depois `false` |
+
+Cinco senhas erradas bloqueiam o login do e-mail por 15 minutos. Ainda não há recuperação de senha nem confirmação de e-mail.

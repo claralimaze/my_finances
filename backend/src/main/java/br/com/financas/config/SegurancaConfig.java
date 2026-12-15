@@ -24,8 +24,10 @@ public class SegurancaConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/cadastro", "/api/auth/login", "/actuator/health", "/error").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers("/api/auth/cadastro", "/api/auth/login", "/actuator/health/**").permitAll()
+                        .requestMatchers("/api/**", "/actuator/**").authenticated()
+                        // O resto são os arquivos das telas, que não têm dados de ninguém.
+                        .anyRequest().permitAll())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .build();
     }
