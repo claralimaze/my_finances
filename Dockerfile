@@ -9,10 +9,11 @@ RUN npm run build
 FROM maven:3.9-eclipse-temurin-21 AS api
 WORKDIR /app
 COPY backend/pom.xml .
-RUN mvn -B -q dependency:go-offline
 COPY backend/src src
 COPY --from=telas /app/dist src/main/resources/static
-RUN mvn -B -q package -DskipTests && java -Djarmode=tools -jar target/financas-api.jar extract --destination /pronto
+# Baixa as dependências e compila. Tenta duas vezes, porque um download pode falhar por instabilidade da rede.
+RUN mvn -B -ntp package -DskipTests || mvn -B -ntp package -DskipTests
+RUN java -Djarmode=tools -jar target/financas-api.jar extract --destination /pronto
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
