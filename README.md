@@ -1,10 +1,38 @@
-# Finanças pessoais
+# Minhas finanças
 
-Receitas, despesas, recorrências, orçamento mensal e relatórios. Spring Boot 4.1 (Java 21), PostgreSQL 17, React + TypeScript e Recharts.
+[![CI](https://github.com/claralimaze/my_finances/actions/workflows/ci.yml/badge.svg)](https://github.com/claralimaze/my_finances/actions/workflows/ci.yml)
+
+Plataforma de finanças pessoais com receitas, despesas, recorrências, orçamento mensal e relatórios.
+
+**No ar:** https://minhas-financas-wvd8.onrender.com
+
+O primeiro acesso pode levar um minuto ou mais, porque a hospedagem gratuita desliga o site quando ninguém usa. O cadastro de novas contas está fechado; para testar, rode o projeto no seu computador.
+
+## O que faz
+
+- Painel mensal com saldo, comparação com o mês anterior e previsão do que ainda vai vencer
+- Movimentações com filtros por período, tipo, categoria e descrição
+- Recorrências semanais, mensais e anuais, lançadas automaticamente
+- Orçamento geral e por categoria, com aviso a partir de 80% do limite
+- Categorias personalizadas
+- Relatório mensal em PDF e CSV
+- Contas separadas, com login por e-mail e senha
+
+## Tecnologias
+
+| Parte | Tecnologias |
+|---|---|
+| API | Java 21, Spring Boot 4.1, Spring Security (JWT), Spring Data JPA, Flyway, OpenPDF |
+| Telas | React 19, TypeScript, Vite, Recharts |
+| Banco | PostgreSQL 17 |
+| Testes | JUnit, MockMvc com PostgreSQL real, Vitest |
+| Publicação | Docker, GitHub Actions, Render e Neon |
 
 ## Rodar com Docker
 
 ```bash
+git clone https://github.com/claralimaze/my_finances.git
+cd my_finances
 cp .env.example .env      # troque os dois valores
 docker compose up --build
 ```
@@ -33,7 +61,7 @@ No PowerShell, use `$env:JWT_SECRET="..."` no lugar de `export`.
 ## Testes
 
 ```bash
-cd backend && mvn test    # cálculos, recorrências e exportação; não precisa de banco
+cd backend && mvn test    # não precisa de banco
 cd frontend && npm test
 ```
 
@@ -57,7 +85,7 @@ cd frontend && npm test
 - **Dinheiro** é `BigDecimal` no Java e `NUMERIC(14,2)` no banco.
 - **Percentuais por categoria** sempre somam 100,0% (método dos maiores restos).
 - **Orçamento**: atenção a partir de 80% do limite, ultrapassado acima de 100%. Mostra quanto dá para gastar por dia até o fim do mês.
-- **Recorrência** conta sempre a partir da primeira data: dia 31 vira 28 em fevereiro e volta ao 31 em março. A rotina roda às 00:05 e ao iniciar. Rodar duas vezes não duplica, e um lançamento apagado não volta.
+- **Recorrência** conta sempre a partir da primeira data: dia 31 vira 28 em fevereiro e volta ao 31 em março. Rodar a rotina duas vezes não duplica, e um lançamento apagado não volta.
 - **Retomar** uma recorrência pausada não cria os lançamentos do período de pausa.
 - **Categoria em uso** é arquivada em vez de apagada, para o histórico não mudar.
 - **Isolamento**: toda consulta filtra pelo usuário do token, e o banco recusa uma movimentação com categoria de outra pessoa.
@@ -75,15 +103,28 @@ cd frontend && npm test
 
 Filtros de `/api/movimentacoes`: `inicio`, `fim`, `tipo`, `categoriaId`, `busca`, `pagina`, `tamanho`.
 
-## Publicar na internet
+## Versão online
 
-O `Dockerfile` da raiz junta telas e API em um contêiner só, e o `render.yaml` descreve o serviço para o Render. O banco fica no Neon. Variáveis:
+```
+Navegador  ->  Render (telas e API no mesmo contêiner)  ->  Neon (PostgreSQL)
+```
+
+- O `Dockerfile` da raiz junta telas e API, e o `render.yaml` descreve o serviço. Render e Neon ficam na mesma região (Virgínia) para as consultas serem rápidas.
+- Cada push na `main` publica uma nova versão e roda o CI, que testa a API, testa a leitura de valores e datas, compila as telas e liga a imagem online com 512 MB, o limite do plano gratuito.
+- O Flyway atualiza as tabelas quando o app liga.
+- Cinco senhas erradas bloqueiam o login do e-mail por 15 minutos.
+
+Variáveis do Render:
 
 | Variável | Valor |
 |---|---|
 | `DATABASE_URL` | `jdbc:postgresql://HOST/BANCO?sslmode=require`, com o host direto (sem `-pooler`) |
 | `DATABASE_USER`, `DATABASE_PASSWORD` | usuário e senha do banco |
 | `JWT_SECRET` | o Render gera sozinho |
-| `CADASTRO_ABERTO` | `true` para criar sua conta; depois `false` |
+| `CADASTRO_ABERTO` | `false` no dia a dia; `true` só enquanto alguém cria uma conta |
 
-Cinco senhas erradas bloqueiam o login do e-mail por 15 minutos. Ainda não há recuperação de senha nem confirmação de e-mail.
+## O que ainda falta
+
+- Recuperação de senha e confirmação de e-mail
+- Excluir a conta pelo site
+- Testes automáticos das telas
